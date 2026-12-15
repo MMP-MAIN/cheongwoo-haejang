@@ -34,7 +34,9 @@ const BUILD_DAY = process.env.BUILD_DATE || new Date(Date.now() + 9 * 60 * 60 * 
 const BUILD_NOW = process.env.BUILD_DATE ? Date.parse(`${process.env.BUILD_DATE}T00:00:00+09:00`) : Date.now();
 // 홈(5개 언어) 내용이 실제로 바뀐 날만 올린다. CI는 shallow clone이라 git 날짜를 쓸 수 없음.
 // 사이트맵 lastmod·RSS 날짜·홈 JSON-LD dateModified 에 쓰입니다(빌드할 때마다 오늘로 찍히면 검색엔진이 날짜를 믿지 않음).
-const HOME_MODIFIED = '2026-11-11';
+const HOME_MODIFIED = '2026-12-15';
+const BOOKING_FILE = 'reservation.html';
+const BOOKING_URL = site.baseUrl + BOOKING_FILE;
 const FACTS_CHECKED = '2026-10-22'; // 사장님이 매장 사실을 마지막으로 확인한 날(육회비빔밥 포장 정정)
 
 // 번체 중국어를 나머지 언어와 같은 표에 합칩니다.
@@ -134,7 +136,7 @@ const ICON = {
 };
 
 /* -------------------------- 구조화 데이터(JSON-LD) -------------------------- */
-function jsonLd(lang) {
+function homeGraph(lang) {
   const L = t[lang];
   const H = hood[lang];
   const url = abs(site.file[lang]);
@@ -164,15 +166,19 @@ function jsonLd(lang) {
     name: lang === 'ko' ? store.legalKo : `${strip(L.footerBiz).split('·')[0].trim()}`,
     alternateName: [store.nameKo, store.nameHanja, 'Cheongwoo Haejang', store.branchKo],
     description: L.description,
-    url,
-    telephone: '+82-53-255-7052',
+    url: site.baseUrl,
+    telephone: store.telHref,
+    contactPoint: {
+      '@type': 'ContactPoint', '@id': BOOKING_URL + '#phone',
+      contactType: 'reservations', telephone: store.telHref, url: BOOKING_URL,
+    },
     image: gallery.slice(0, 6).map((g) => imgAbs(g.src)),
     logo: imgAbs('images/logo.png'),
     priceRange: store.priceRange,
     currenciesAccepted: store.currency,
     servesCuisine: ['Korean', 'Korean soup', 'Haejang-guk', 'Galbi-tang'],
     foundingDate: String(store.founded),
-    acceptsReservations: 'True',
+    acceptsReservations: true,
     publicAccess: true,
     maximumAttendeeCapacity: store.seats,
     address: {
@@ -194,6 +200,7 @@ function jsonLd(lang) {
     ],
     hasMenu: {
       '@type': 'Menu',
+      url: url + '#menu',
       name: L.menuTitle,
       inLanguage: site.hreflang[lang],
       hasMenuSection: [{
@@ -256,12 +263,14 @@ function jsonLd(lang) {
     description: L.description,
     inLanguage: site.hreflang[lang],
     isPartOf: { '@type': 'WebSite', '@id': site.baseUrl + '#website', url: site.baseUrl, name: store.nameKo },
+    mainEntity: { '@id': restaurant['@id'] },
+    ...(lang === 'ko' ? { relatedLink: BOOKING_URL } : {}),
     about: { '@id': site.baseUrl + '#restaurant' },
     primaryImageOfPage: imgAbs(ogImage),
     dateModified: HOME_MODIFIED,
   };
 
-  return JSON.stringify({ '@context': 'https://schema.org', '@graph': [page, restaurant, faq, crumbs, around] });
+  return { '@context': 'https://schema.org', '@graph': [page, restaurant, faq, crumbs, around] };
 }
 
 
@@ -662,7 +671,7 @@ ${site.langs.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alt
 <script src="assets/config.js?v=${ASSET_V}"></script>
 <script src="assets/tracking.js?v=${ASSET_V}"></script>
 
-<script type="application/ld+json">${jsonLd(lang)}</script>
+<script type="application/ld+json">${JSON.stringify(homeGraph(lang))}</script>
 </head>
 <body>
 <a class="skip" href="#main">${esc(L.skip)}</a>
@@ -739,7 +748,7 @@ ${site.langs.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alt
     <div class="quick">
       <h3>${esc(L.quickTel)}</h3>
       <p><a href="tel:${store.telHref}" data-track="call" data-track-label="quickbar">${esc(store.telDisplay)}</a></p>
-      <small>${esc(store.telSafeDisplay)}</small>
+      <small>${esc(store.telSafeDisplay)}${lang === 'ko' ? ` · <a href="${BOOKING_FILE}" data-track="guide" data-track-label="quick-reservation"><u>예약 방법</u></a>` : ''}</small>
     </div>
     <div class="quick">
       <h3>${esc(L.quickPark)}</h3>
@@ -880,7 +889,7 @@ ${L.why ? `<!-- ================= 이래서 (USP) ================= -->
         ${store.naverBlogUrl ? `<a class="btn btn-ghost" href="${store.naverBlogUrl}" target="_blank" rel="noopener" data-track="blog" data-track-label="naver-blog">${esc(L.reserveBlog)}</a>` : ''}
         ${store.instagramUrl ? `<a class="btn btn-ghost" href="${store.instagramUrl}" target="_blank" rel="noopener" data-track="blog" data-track-label="instagram">Instagram</a>` : ''}
       </div>
-      <p class="reserve-note">${esc(L.reserveHoursNote)}</p>
+      <p class="reserve-note">${esc(L.reserveHoursNote)}${lang === 'ko' ? ` <a href="${BOOKING_FILE}" data-track="guide" data-track-label="reservation-info"><u>단체 예약과 방문 안내</u></a>` : ''}</p>
     </div>
   </div>
 </section>
@@ -995,16 +1004,16 @@ ${sketchMap(lang).modal}
 }
 
 
-/* ============================== 소식 게시판 ==============================
+/* ============================== 예약 안내와 소식 ==============================
    src/news.mjs 의 글로 news.html(목록)과 news-<slug>.html(글)을 만듭니다. 모양은 가이드 페이지와 같게
    daegu-galbitang.html 의 <style>·하단 고정 바를 그대로 빌려 씁니다. */
-function newsPages() {
+function infoPages() {
   const tpl = readFileSync(join(HERE, 'daegu-galbitang.html'), 'utf8');
   const style = tpl.slice(tpl.indexOf('<style>'), tpl.indexOf('</style>') + 8)
     .replace('</style>', '  .nlist{list-style:none;padding:0}\n  .nlist li{border-bottom:1px solid var(--line);padding:16px 0;margin:0}\n  .nlist time,.ndate{display:block;font-size:.82rem;color:var(--sub);margin-bottom:4px}\n  .nlist a.t{font-weight:700;font-size:1.05rem;text-decoration:none;color:var(--ink)}\n  .nlist p{margin:6px 0 0;color:var(--sub);font-size:.92rem}\n</style>');
   const mbarOf = (label) => { const i = tpl.indexOf('<div class="mbar">'); return tpl.slice(i, tpl.indexOf('</body>', i)).trim().replace(/galbitang-bar/g, label); };
   const kdate = (d) => `${d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;
-  const shell = ({ title, desc, url, ogImage, jsonld, main, label }) => `<!doctype html>
+  const shell = ({ title, desc, url, ogImage, jsonld, main, label, type = 'article' }) => `<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
@@ -1012,7 +1021,7 @@ function newsPages() {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}" />
 <link rel="canonical" href="${url}" />
-<meta property="og:type" content="article" />
+<meta property="og:type" content="${type}" />
 <meta property="og:title" content="${esc(title)}" />
 <meta property="og:description" content="${esc(desc)}" />
 <meta property="og:url" content="${url}" />
@@ -1048,6 +1057,48 @@ ${mbarOf(label + '-bar')}
 `;
   const out = [];
   const listUrl = `${site.baseUrl}news.html`;
+  const h = store.hours;
+  const bookingTitle = '청우해장 예약 안내 | 대구 반월당 약전골목 한식당';
+  const bookingDesc = `청우해장 공식 예약 안내. ${store.telDisplay}로 날짜와 시간, 인원을 알려 주세요. 전화 예약만 가능하며 단체는 최대 ${store.seats}명까지 받습니다. ${store.roadKo} 1층.`;
+  const [home, restaurant] = homeGraph('ko')['@graph'];
+  const bookingFaq = [
+    ['예약 없이 가도 되나요?', '네. 자리가 있으면 바로 식사하실 수 있습니다. 점심시간이나 주말에 여럿이 오신다면 출발 전에 전화로 자리를 확인해 주세요.'],
+    ['가족 모임이나 회식은 몇 명까지 가능한가요?', `홀은 ${store.seats}석입니다. 단체는 최대 ${store.seats}명까지 예약할 수 있고 별도 룸은 없습니다. 원하는 시간에 함께 앉을 수 있는지는 전화로 안내해 드립니다.`],
+    ['주차는 어디에 하나요?', '전용 주차장은 없습니다. 약령시서문 공영주차장에서 매장까지 걸어서 약 1분입니다.'],
+  ];
+  out.push([BOOKING_FILE, shell({
+    title: bookingTitle, desc: bookingDesc, url: BOOKING_URL, ogImage, label: 'reservation', type: 'website',
+    jsonld: { '@context': 'https://schema.org', '@graph': [
+      { '@type': 'ContactPage', '@id': BOOKING_URL, url: BOOKING_URL, name: bookingTitle,
+        description: bookingDesc, inLanguage: 'ko-KR', isPartOf: home.isPartOf, mainEntity: home.mainEntity,
+        dateModified: '2026-12-15', relatedLink: [site.baseUrl + '#menu', site.baseUrl + '#visit'] },
+      restaurant,
+      { '@type': 'FAQPage', '@id': BOOKING_URL + '#faq',
+        mainEntity: bookingFaq.map(([q,a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+      { '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: store.nameKo, item: site.baseUrl },
+        { '@type': 'ListItem', position: 2, name: '예약 안내', item: BOOKING_URL }] }
+    ] },
+    main: `  <nav class="crumb" aria-label="현재 위치"><a href="/">청우해장 공식 홈페이지</a> › 예약 안내</nav>
+  <h1>청우해장 전화 예약</h1>
+  <p class="lede">대구 약전골목 청우해장은 전화로만 예약을 받습니다. 방문 날짜와 시간, 인원을 알려 주세요. 매장에서 자리를 확인하고 확답을 드리면 예약이 완료됩니다.</p>
+  <section class="cta-box" style="margin-top:22px">
+    <h2><a style="font-size:clamp(1.35rem,6vw,2rem);padding:0;color:white" href="tel:${store.telHref}" data-track="call" data-track-label="reservation-phone">${store.telDisplay}</a></h2>
+    <p>영업시간 중에 전화해 주세요. 온라인 예약은 받지 않습니다.</p>
+    <div class="btns"><a class="g" href="tel:${store.telHref}" data-track="call" data-track-label="reservation-call">매장에 전화하기</a><a class="o" href="/#menu" data-track="tohome" data-track-label="reservation-menu">메뉴와 가격</a></div>
+  </section>
+  <h2>방문 전 확인하세요</h2>
+  <table><tbody>
+    <tr><th scope="row">영업시간</th><td>매일 ${h.open}–${h.close}</td></tr>
+    ${hasBreak ? `<tr><th scope="row">쉬는 시간</th><td>${h.breakStart}–${h.breakEnd}</td></tr>` : ''}
+    ${h.lastOrder ? `<tr><th scope="row">마지막 주문</th><td>${h.lastOrder}</td></tr>` : ''}
+    <tr><th scope="row">주소</th><td><a href="${links.naverPlace}" data-track="directions" data-track-label="reservation-map">${esc(store.roadKo)} 1층</a></td></tr>
+    <tr><th scope="row">오시는 길</th><td>반월당역 15번 출구에서 도보 약 7분 · <a href="/#visit">약도 보기</a></td></tr>
+  </tbody></table>
+  <h2 id="faq">자주 묻는 질문</h2>
+  <dl class="faq">${bookingFaq.map(([q,a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join('\n')}</dl>
+  <p class="tip" lang="en">Cheongwoo Haejang · 1F, ${esc(store.roadEn)}. Reservations by phone only. Please call <a href="tel:${store.telHref}" data-track="call" data-track-label="reservation-en">+82 53 255 7052</a> to confirm your date, time and party size. <a href="/en.html">Menu in English</a></p>`,
+  })]);
   out.push(['news.html', shell({
     title: '청우해장 소식 — 계절 메뉴·영업 안내 | 대구 약전골목',
     desc: '청우해장 소식 게시판. 계절 메뉴 시작과 종료, 명절 영업, 가격 변경을 날짜순으로 알려 드립니다.',
@@ -1101,8 +1152,8 @@ for (const lang of site.langs) {
   console.log(`  ✓ ${site.file[lang].padEnd(11)} ${site.hreflang[lang].padEnd(8)} ${(Buffer.byteLength(html) / 1024).toFixed(1)} KB`);
 }
 
-// 소식 게시판 (news.html + 글마다 news-<slug>.html)
-for (const [f, html] of newsPages()) {
+// 예약 안내, 소식 목록과 소식별 상세 페이지
+for (const [f, html] of infoPages()) {
   const out = serifSubset(html);
   builtPages.push([f, out]);
   writeFileSync(join(HERE, f), out, 'utf8');
@@ -1118,7 +1169,7 @@ for (const f of process.env.SKIP_STATIC ? [] : readdirSync(HERE).filter((n) => /
 }
 
 // 가이드(콘텐츠 SEO) 페이지 — 손으로 만든 정적 파일이지만 사이트맵·RSS·llms.txt 에는 여기서 등록합니다.
-const GUIDES = ['daegu-kalguksu.html', 'daegu-takeout.html', 'daegu-10mi.html', 'daegu-dongdaegu.html', 'daegu-dongseongno.html', 'daegu-yukhoe.html', 'daegu-hansik.html', 'daegu-gukbap.html', 'daegu-banwoldang.html', 'daegu-oxtail.html', 'daegu-jjimgalbi.html', 'daegu-suyuk.html', 'daegu-ttarogukbap.html', 'daegu-banwoldang-food-tw.html', 'daegu-banwoldang-food-ja.html', 'daegu-beef-soup-en.html', 'daegu-galbitang.html', 'daegu-haejangguk.html', 'daegu-modern-alley.html', 'daegu-family.html', 'daegu-food-tour.html', 'daegu-food-tour-tw.html', 'daegu-food-tour-en.html', 'daegu-food-tour-ja.html', 'daegu-attractions.html', 'daegu-yearend.html'];
+const GUIDES = [BOOKING_FILE, 'daegu-kalguksu.html', 'daegu-takeout.html', 'daegu-10mi.html', 'daegu-dongdaegu.html', 'daegu-dongseongno.html', 'daegu-yukhoe.html', 'daegu-hansik.html', 'daegu-gukbap.html', 'daegu-banwoldang.html', 'daegu-oxtail.html', 'daegu-jjimgalbi.html', 'daegu-suyuk.html', 'daegu-ttarogukbap.html', 'daegu-banwoldang-food-tw.html', 'daegu-banwoldang-food-ja.html', 'daegu-beef-soup-en.html', 'daegu-galbitang.html', 'daegu-haejangguk.html', 'daegu-modern-alley.html', 'daegu-family.html', 'daegu-food-tour.html', 'daegu-food-tour-tw.html', 'daegu-food-tour-en.html', 'daegu-food-tour-ja.html', 'daegu-attractions.html', 'daegu-yearend.html'];
 
 /* 가이드 정적 HTML 읽기 — 한 번만 읽어 사이트맵·RSS·llms.txt·lint 가 같이 씁니다.
    (명조 서브셋으로 다시 쓴 뒤에 읽으므로 위 루프보다 아래에 있어야 합니다.) */
@@ -1372,6 +1423,11 @@ const llms = `# ${store.nameKo} (Cheongwoo Haejang · ${store.nameHanja})
 > 대한민국 대구 약령시 약전골목(1658년부터 이어진 한약 골목)에 있는 소고기 국물 전문 한식당.
 > 양지와 사태를 하루 종일 고아 낸 국물로 갈비탕·해장국${SUMMER_ON ? '·(여름) 평양냉면' : ''}을 내고, 대구식 소갈비찜도 냅니다.
 > Korean beef-soup restaurant inside Yangnyeongsi Herbal Medicine Alley, Daegu, South Korea.
+
+## 공식 홈페이지와 예약 (Official website and reservations)
+- [청우해장 공식 홈페이지](${site.baseUrl}) · [메뉴와 가격](${site.baseUrl}#menu) · [위치와 주차](${site.baseUrl}#visit)
+- [청우해장 전화 예약 안내](${BOOKING_URL}) · ${store.telDisplay} · 날짜, 시간, 인원을 말씀해 주세요. 매장에서 통화로 확정합니다. 온라인 예약은 받지 않습니다.
+- Phone reservations only (${store.telHref}). Confirm date, time and group size directly with the restaurant. Walk-ins welcome.
 
 ## 핵심 정보 (Key facts)
 - 상호: 한식당 청우해장 (Cheongwoo Haejang)
