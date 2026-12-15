@@ -488,6 +488,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tag-tenmi{background:var(--amber-deep,#a8792f);color:#fff}
 .hero-note{margin-top:.9rem;font-size:.92rem;color:rgba(255,255,255,.88);max-width:52ch}
 .hero-note strong{color:#f3d9a4;font-weight:600}
+.guide-index{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6rem;border-block:1px solid var(--line);padding:1.8rem 0;word-break:keep-all}
+.guide-index h3{font-family:var(--serif);font-size:1.15rem;color:var(--herb);margin-bottom:.7rem}
+.guide-index a{display:block;font-size:.95rem;line-height:1.55;padding:.48rem 0}
+.guide-index a:hover,.guide-index a:focus-visible{color:var(--amber-deep);text-decoration:underline;text-underline-offset:.22rem}
+@media(max-width:980px){.guide-index{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.guide-index{grid-template-columns:1fr;gap:1rem}.guide-index ul{display:flex;gap:.2rem .95rem;flex-wrap:wrap}.guide-index h3{margin-bottom:.2rem}.guide-index a{padding:.55rem 0;font-size:.92rem}}
 .guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
 .guide-card{display:block;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;text-decoration:none;color:inherit;transition:.3s}
 .guide-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}

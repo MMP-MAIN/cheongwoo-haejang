@@ -21,12 +21,13 @@ import { t, menuNames, galleryAlt } from './src/i18n.mjs';
 import { tw, menuNamesTw, galleryAltTw } from './src/i18n.tw.mjs';
 import { hood, spots, hoodImages } from './src/hood.mjs';
 import { reviews, reviewsMeta } from './src/reviews.mjs';
+import { guideIndex, relatedNav } from './src/guide-index.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 // 정적 자산 캐시 무효화 버전. assets/ 안의 CSS·JS 를 고치면 이 숫자를 올리세요.
 // (GitHub Pages 와 브라우저가 예전 파일을 붙들고 있는 것을 막습니다.)
-const ASSET_V = 26;
+const ASSET_V = 27;
 
 // 빌드 날짜(한국 시간). 사이트맵 lastmod 에 찍히고, 기한이 지난 공지·특별 영업일을 빼는 데 씁니다.
 // `BUILD_DATE=2026-09-28 node build.mjs` 처럼 주면 그 날짜로 빌드한 것처럼 동작합니다(점검용).
@@ -481,7 +482,7 @@ function menuRows(lang) {
 
 /* 메뉴별 이야기 카드 — 콘텐츠 SEO 페이지로 가는 내부 링크. 언어별로 있는 페이지만. */
 const GUIDE_CARDS = {
-  ko: { title: '메뉴별 이야기', lede: '어떤 국물인지, 누구와 오면 좋은지 — 메뉴마다 따로 적었습니다.', cards: [
+  ko: { title: '메뉴와 방문 안내', lede: '오늘 먹을 한 그릇부터 약전골목을 걷는 코스까지, 궁금한 내용을 골라 보세요.', cards: [
     // 2026-10-05: 13 → 16장(국밥·반월당·한식당 추가). 새 카드 제목·문구에는 「반월당/동성로 + 메뉴명」 연속 구문을
     // 넣지 않습니다(KEYWORDS.md 「앵커 규칙 10/5」). 갈비탕 카드는 「맵지 않은」 대신 부드러운 갈비·기본 갈빗대 2대.
     ['daegu-galbitang.html', 'images/food-galbitang.jpg', '대구 갈비탕 맛집', '하루 종일 고아 낸 국물에 부드러운 갈비, 기본 갈빗대 2대. 사계절 대표 메뉴.'],
@@ -531,13 +532,10 @@ function guidesSection(lang) {
   return `<section class="section" id="guides">
   <div class="container">
     <div class="sec-head rv">
-      <span class="sec-kicker">${esc(G.title)}</span>
+      <span class="sec-kicker">${lang === 'ko' ? '약전골목 청우해장' : esc(G.title)}</span>
       <h2>${esc(G.title)}</h2>
-      <p>${esc(G.lede)}</p>${lang === 'ko' ? `
-      <nav class="foot-links" aria-label="메뉴와 대구 여행 안내" style="margin-top:1rem;gap:.65rem 1.25rem">
-        ${FEATURED_GUIDES.map(([slug, label]) => `<a href="daegu-${slug}.html" data-track="guide" data-track-label="featured-${slug}"><u>${esc(label)}</u></a>`).join('\n        ')}
-      </nav>` : ''}
-    </div>
+      <p>${esc(G.lede)}</p>
+    </div>${lang === 'ko' ? '\n    ' + guideIndex() : ''}
     <details class="fold rv">
       <summary>${esc(FOLD.guides[lang](G.cards.length))}</summary>
       <div class="guide-grid">
@@ -1169,11 +1167,38 @@ for (const [f, html] of infoPages()) {
   console.log(`  ✓ ${f}`);
 }
 
-// 정적 가이드 페이지(daegu-*.html)·404 는 빌드 대상이 아니지만, 명조 글꼴 링크만은 제목 글자에 맞춰 갱신합니다.
+// 가이드 본문은 그대로 두고 동일 매장 식별자와 관련 방문 안내를 원본 데이터에서 갱신합니다.
+function connectGuide(html, slug) {
+  const locale = html.match(/<html lang="([^"]+)"/)?.[1];
+  const lang = { 'zh-Hant': 'tw', 'ko-KR': 'ko' }[locale] || locale;
+  if (!site.langs.includes(lang)) throw new Error('Guide language: ' + slug);
+  const [home, entity] = homeGraph(lang)['@graph'];
+  const { hasMenu, ...restaurant } = entity;
+  restaurant.hasMenu = hasMenu.url;
+  const start = '<!-- related:start -->';
+  const end = '<!-- related:end -->';
+  const block = start + relatedNav(slug) + end;
+  const target = '<div class="cta-box">';
+  if (!html.includes(target)) throw new Error('Missing guide CTA: ' + slug);
+  const linked = html.includes(start)
+    ? html.replace(/<!-- related:start -->[\s\S]*?<!-- related:end -->/, () => block)
+    : html.replace(target, () => block + '\n  ' + target);
+  return linked.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/, (tag, src) => {
+    const data = JSON.parse(src);
+    const graph = data['@graph'].filter(n => n['@type'] !== 'Restaurant');
+    const article = graph.find(n => n['@type'] === 'Article');
+    article.isPartOf = home.isPartOf;
+    article.mentions = { '@id': restaurant['@id'] };
+    graph.push(restaurant);
+    const body = graph.map(n => JSON.stringify(n).replace(/</g, '\\u003c')).join(',\n ');
+    return '<script type="application/ld+json">\n{"@context":"https://schema.org","@graph":[\n ' + body + '\n]}\n</script>';
+  });
+}
+
 for (const f of process.env.SKIP_STATIC ? [] : readdirSync(HERE).filter((n) => /^(daegu-.*|404)\.html$/.test(n))) {
   const path = join(HERE, f);
   const before = readFileSync(path, 'utf8');
-  const after = serifSubset(before);
+  const after = serifSubset(f === '404.html' ? before : connectGuide(before, f.slice(6,-5)));
   if (after !== before) { writeFileSync(path, after, 'utf8'); console.log(`  ✓ ${f} (명조 서브셋)`); }
 }
 

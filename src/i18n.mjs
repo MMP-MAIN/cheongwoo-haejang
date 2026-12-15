@@ -132,7 +132,7 @@ export const t = {
   ko: {
     htmlLang: 'ko',
     langName: '한국어',
-    title: '청우해장 공식 홈페이지 | 대구 해장국·따로국밥 · 약전골목 한식당',
+    title: '청우해장 공식 홈페이지 | 대구 해장국·따로국밥·갈비탕·소갈비찜',
     description:
       `대구 약전골목 청우해장. 맑은 해장국 ${W('clear')}, 따로국밥 ${W('spicy')}, 소갈비탕 ${W('galbitang')}. 반월당역 15번 출구에서 도보 약 7분입니다. 대구 여행 맛집 코스와 메뉴, 주차를 확인하세요. 매일 ${H.open}~${H.close}${hasBreak ? ` (브레이크 ${H.breakStart}~${H.breakEnd})` : ''}. 전화 예약 ${store.telDisplay}.`,
     keywords:
@@ -193,7 +193,7 @@ export const t = {
       { h: '따로국밥의 뿌리, 대구탕반', p: '1929년 잡지 《별건곤》은 「대구의 자랑, 대구탕반」이라는 글을 실었습니다. 밥을 따로 내는 따로국밥이 그 계보를 이어, 지금은 <a href="daegu-10mi.html" data-track="guide" data-track-label="home-story-10mi" style="text-decoration:underline">대구 10미</a> 가운데 하나입니다. 청우해장의 대구 얼큰해장국은 이 대구식 소고기 국을 따릅니다.' },
     ],
 
-    menuTitle: '대표 메뉴',
+    menuTitle: '청우해장 메뉴와 가격',
     menuLede: `처음이시면 많이 주문하시는 청우 약전 소갈비탕(${W('galbitang')}, 기본 갈빗대 2대)이나 대구 얼큰해장국(${W('spicy')})부터 보세요. 해장국·갈비탕·육회비빔밥은 1인분씩 주문하실 수 있습니다.`,
     menuSignature: '대표',
     menuAsk: '가격 문의',
