@@ -37,6 +37,11 @@ const BUILD_NOW = process.env.BUILD_DATE ? Date.parse(`${process.env.BUILD_DATE}
 const HOME_MODIFIED = '2026-12-15';
 const BOOKING_FILE = 'reservation.html';
 const BOOKING_URL = site.baseUrl + BOOKING_FILE;
+const FEATURED_GUIDES = [
+  ['haejangguk', '대구 해장국 두 가지 비교'],
+  ['ttarogukbap', '따로국밥 주문 방법'],
+  ['food-tour', '대구 여행 맛집 코스'],
+];
 const FACTS_CHECKED = '2026-10-22'; // 사장님이 매장 사실을 마지막으로 확인한 날(육회비빔밥 포장 정정)
 
 // 번체 중국어를 나머지 언어와 같은 표에 합칩니다.
@@ -264,7 +269,7 @@ function homeGraph(lang) {
     inLanguage: site.hreflang[lang],
     isPartOf: { '@type': 'WebSite', '@id': site.baseUrl + '#website', url: site.baseUrl, name: store.nameKo },
     mainEntity: { '@id': restaurant['@id'] },
-    ...(lang === 'ko' ? { relatedLink: BOOKING_URL } : {}),
+    ...(lang === 'ko' ? { relatedLink: [BOOKING_URL, ...FEATURED_GUIDES.map(([slug]) => abs(`daegu-${slug}.html`))] } : {}),
     about: { '@id': site.baseUrl + '#restaurant' },
     primaryImageOfPage: imgAbs(ogImage),
     dateModified: HOME_MODIFIED,
@@ -482,7 +487,8 @@ const GUIDE_CARDS = {
     ['daegu-galbitang.html', 'images/food-galbitang.jpg', '대구 갈비탕 맛집', '하루 종일 고아 낸 국물에 부드러운 갈비, 기본 갈빗대 2대. 사계절 대표 메뉴.'],
     ['daegu-jjimgalbi.html', 'images/food-ribs.jpg', '대구 찜갈비·갈비찜 맛집', '마늘을 산처럼 올린 소갈비찜 마늘폭탄 — 대구 10미 찜갈비의 매운맛.'],
     ['daegu-haejangguk.html', 'images/food-clear.jpg', '대구 해장국 맛집', '맑은 국물과 얼큰한 국물, 같은 솥에서 두 갈래로. 매일 11시, 반월당 약전골목에서.'],
-    ['daegu-ttarogukbap.html', 'images/food-spicy.jpg', '대구 따로국밥', '1929년 대구탕반의 계보를 잇는 대구 10미 — 밥은 따로, 대구식으로.'],
+    ['daegu-ttarogukbap.html', 'images/food-spicy.jpg', '대구 따로국밥', '대파와 고추기름을 더한 소고깃국에 밥을 따로 냅니다. 메뉴판에서는 대구 얼큰해장국을 찾으세요.'],
+    ['daegu-food-tour.html', 'images/hood-gate.jpg', '대구 여행 맛집 코스', '반월당역에서 출발해 약전골목에서 점심을 먹고, 진골목과 계산성당을 지나 서문시장까지 걷는 반나절 코스입니다.'],
     ['daegu-gukbap.html', 'images/food-clear.jpg', '대구 국밥 맛집', '맑은 국·얼큰한 국·소갈비탕 — 대구식 소고기국밥 세 그릇, 고르는 법.'],
     ['daegu-kalguksu.html', 'images/food-kalguksu.jpg', '대구 장칼국수', '소고기 국물에 된장을 풀어 얼큰하게. 가을·겨울 계절 칼국수.'],
     ['daegu-suyuk.html', 'images/food-jeongol.jpg', '대구 수육 맛집', '결 좋은 아롱사태를 삶아 얇게 저며. 수육·전골·냉채, 술자리와 어르신 상.'],
@@ -527,7 +533,10 @@ function guidesSection(lang) {
     <div class="sec-head rv">
       <span class="sec-kicker">${esc(G.title)}</span>
       <h2>${esc(G.title)}</h2>
-      <p>${esc(G.lede)}</p>
+      <p>${esc(G.lede)}</p>${lang === 'ko' ? `
+      <nav class="foot-links" aria-label="메뉴와 대구 여행 안내" style="margin-top:1rem;gap:.65rem 1.25rem">
+        ${FEATURED_GUIDES.map(([slug, label]) => `<a href="daegu-${slug}.html" data-track="guide" data-track-label="featured-${slug}"><u>${esc(label)}</u></a>`).join('\n        ')}
+      </nav>` : ''}
     </div>
     <details class="fold rv">
       <summary>${esc(FOLD.guides[lang](G.cards.length))}</summary>
@@ -944,7 +953,7 @@ ${hoodSection(lang)}
         <a href="${links.googlePlace}" target="_blank" rel="noopener" data-track="directions" data-track-label="footer-google">Google Maps</a>
         ${store.naverBlogUrl ? `<a href="${store.naverBlogUrl}" target="_blank" rel="noopener" data-track="blog" data-track-label="footer-blog">Blog</a>` : ''}
         ${store.instagramUrl ? `<a href="${store.instagramUrl}" target="_blank" rel="noopener" data-track="blog" data-track-label="footer-instagram">Instagram</a>` : ''}
-        ${lang === 'ko' ? `<a href="daegu-food-tour.html" data-track="guide" data-track-label="footer-guide">대구 여행 가이드</a>` : ''}
+        ${lang === 'ko' ? `<a href="daegu-food-tour.html" data-track="guide" data-track-label="footer-guide">대구 여행 맛집 코스</a>` : ''}
         ${lang === 'ko' ? `<a href="daegu-galbitang.html" data-track="guide" data-track-label="footer-galbitang">대구 갈비탕 맛집</a>` : ''}
         ${lang === 'ko' ? `<a href="daegu-jjimgalbi.html" data-track="guide" data-track-label="footer-jjimgalbi">대구 갈비찜 맛집</a>` : ''}
         ${lang === 'ko' ? `<a href="daegu-haejangguk.html" data-track="guide" data-track-label="footer-haejangguk">대구 해장국 맛집</a>` : ''}
@@ -1428,6 +1437,9 @@ const llms = `# ${store.nameKo} (Cheongwoo Haejang · ${store.nameHanja})
 - [청우해장 공식 홈페이지](${site.baseUrl}) · [메뉴와 가격](${site.baseUrl}#menu) · [위치와 주차](${site.baseUrl}#visit)
 - [청우해장 전화 예약 안내](${BOOKING_URL}) · ${store.telDisplay} · 날짜, 시간, 인원을 말씀해 주세요. 매장에서 통화로 확정합니다. 온라인 예약은 받지 않습니다.
 - Phone reservations only (${store.telHref}). Confirm date, time and group size directly with the restaurant. Walk-ins welcome.
+
+## 메뉴 선택과 여행 동선
+${FEATURED_GUIDES.map(([slug, label]) => `- [${label}](${abs('daegu-' + slug + '.html')}) — ${headOf('daegu-' + slug + '.html').desc}`).join('\n')}
 
 ## 핵심 정보 (Key facts)
 - 상호: 한식당 청우해장 (Cheongwoo Haejang)
