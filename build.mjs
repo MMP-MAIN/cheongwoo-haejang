@@ -645,7 +645,7 @@ const desktopTour = `<style>
     frame=document.createElement('iframe');
     frame.id='cw-pc-v7';
     frame.title='청우해장 매장 둘러보기와 차림표, 오시는 길';
-    frame.src='pc-v7.html';
+    frame.src='pc-v7.html?v=683ccc8';
     timer=setTimeout(restore,15000);
     root.classList.add('cw-tour');
     document.body.appendChild(frame);
