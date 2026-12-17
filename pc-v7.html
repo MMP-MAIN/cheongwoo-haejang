@@ -8,7 +8,7 @@
 html,body{margin:0;background:#fcfaf5;color:#163952;font:16px "Apple SD Gothic Neo","Malgun Gothic",sans-serif;overscroll-behavior:none;scrollbar-width:none}
 ::-webkit-scrollbar{display:none}
 main{height:690vh}
-#outer{height:100vh;position:sticky;top:0;display:grid;place-items:center}
+#outer{height:100vh;position:fixed;inset:0;display:grid;place-items:center}
 #art{position:relative;isolation:isolate;overflow:hidden;user-select:none;touch-action:pan-y pinch-zoom}
 canvas{width:100%;height:100%;display:block}
 #ui{position:absolute;inset:0}
@@ -385,7 +385,7 @@ function contact(){
 const roadURL='https://naver.me/G1pYgSG3',skyURL='https://map.naver.com/p/entry/place/1059841507?c=18.00,0,0,2,dh';
 const storeURL='https://map.naver.com/p/entry/place/1059841507',lotURL='https://map.naver.com/p/entry/place/16156282';
 function visit(p){
- const a=r(p,6.07,6.81);if(!a)return;
+ const a=r(p,6.07,6.49);if(!a)return;
  const y=110+d,L=62,X=510,Y=y+63,B=866,F=520;
  const pick=state.placeView||0,former=state.fromView||0,blend=state.mapBlend??1,isLot=!!state.toLot;
  const enable=a>.96;
@@ -500,7 +500,7 @@ function draw(p,opts={}){
  if(p>1.94&&p<3.395)windowRoom(p);
  if(p>3.06&&p<4.557)kitchen(p);
  if(p>4.23&&p<5.69)table(p);
- if(p>=5.05&&p<6.81)menu(p);
+ if(p>=5.05&&p<6.49)menu(p);
  if(p>=6.07)visit(p);
  // Short focus pulls between cuts. Keep navigation and all text crisp.
  const focus=Math.max(...[[1.965,2.235],[3.085,3.395],[4.234,4.557]].map(([a,b])=>Math.sin(Math.PI*range(p,a,b))**2));
@@ -617,13 +617,18 @@ function modal(on){
  if(on)returnKey=on==='contact'?'call':'all';halt();showAll=on;document.documentElement.style.overflow=on?'hidden':'';
  hover='';paintLater();requestAnimationFrame(()=>entries.get(on?'close':returnKey)?.focus({preventScroll:true}))
 }
+function settleVisit(){
+ halt();
+ virtual=view.places[6];
+ movePage(virtual);
+}
 function action(k){
  if(k==='classic'){halt();if(hosted)send('classic');else location.href='./#main';return}
  if(k==='auto')return start();
  if(k.startsWith('view')||k==='photo2'){
-  halt();let n=Number(k.slice(-1));if(n!==placeView){fromView=placeView;placeView=n;viewTime=performance.now();mapBlend=motion.matches?1:0}paintLater();return
+  settleVisit();let n=Number(k.slice(-1));if(n!==placeView){fromView=placeView;placeView=n;viewTime=performance.now();mapBlend=motion.matches?1:0}paintLater();return
  }
- if(k==='choose1'||k==='choose0'||k==='parkFocus'){halt();toLot=k!=='choose0';paintLater();return}
+ if(k==='choose1'||k==='choose0'||k==='parkFocus'){settleVisit();toLot=k!=='choose0';paintLater();return}
  if(k==='call')return modal('contact');
  if(k.startsWith('tab')){halt();pick(k==='tab0'?0:5);return}
  if(k.startsWith('home')||k.startsWith('spot')||k.startsWith('menu'))return go(Number(k.slice(-1)));
