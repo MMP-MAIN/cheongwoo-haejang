@@ -615,6 +615,62 @@ function hoodSection(lang) {
 }
 
 /* ------------------------------ 페이지 조립 ------------------------------ */
+const desktopTour = `<style>
+  html.cw-tour,html.cw-tour body{overflow:hidden;height:100%;background:#fcfaf5}
+  html.cw-tour body>:not(#cw-pc-v7){display:none!important}
+  #cw-pc-v7{position:fixed;inset:0;z-index:1200;width:100%;height:100%;border:0;background:#fcfaf5}
+  @media print{#cw-pc-v7{display:none}html.cw-tour,html.cw-tour body{overflow:visible;height:auto}html.cw-tour body>main,html.cw-tour body>footer{display:block!important}}
+</style>
+<script>
+(function(){
+  'use strict';
+  if (!window.matchMedia || /Mobi|iPhone|iPad|Android/i.test(navigator.userAgent) ||
+      (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1)) return;
+  const wide=matchMedia('(min-width:1024px) and (min-height:540px) and (orientation:landscape)');
+  const root=document.documentElement;
+  let frame, timer, classic=false;
+  function restore(){
+    clearTimeout(timer);
+    root.classList.remove('cw-tour');
+    if(frame){frame.remove();frame=null}
+  }
+  function sync(){
+    if(classic || !wide.matches || !['','#menu','#visit','#top'].includes(location.hash)){
+      restore();return;
+    }
+    if(frame){
+      frame.contentWindow.postMessage({source:'cw-home',hash:location.hash},location.origin);
+      return;
+    }
+    frame=document.createElement('iframe');
+    frame.id='cw-pc-v7';
+    frame.title='청우해장 매장 둘러보기와 차림표, 오시는 길';
+    frame.src='pc-v7.html';
+    timer=setTimeout(restore,15000);
+    root.classList.add('cw-tour');
+    document.body.appendChild(frame);
+  }
+  window.addEventListener('message',function(e){
+    if(!frame||e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.source!=='cw-pc-v7')return;
+    if(e.data.type==='ready'){
+      clearTimeout(timer);frame.focus({preventScroll:true});
+    }else if(e.data.type==='classic'||e.data.type==='fallback'){
+      classic=true;
+      restore();
+      if(e.data.type==='classic'){
+        history.replaceState(null,'',location.pathname+location.search+'#main');
+        window.scrollTo({top:0,behavior:'instant'});
+        document.querySelector('.brand')?.focus({preventScroll:true});
+      }
+    }
+  });
+  window.addEventListener('hashchange',sync);
+  if(wide.addEventListener)wide.addEventListener('change',sync);
+  else wide.addListener(sync);
+  sync();
+})();
+</script>`;
+
 function page(lang) {
   const L = t[lang];
   const file = site.file[lang];
@@ -680,7 +736,7 @@ ${site.langs.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alt
 
 <script type="application/ld+json">${JSON.stringify(homeGraph(lang))}</script>
 </head>
-<body>
+<body>${lang === 'ko' ? '\n' + desktopTour : ''}
 <a class="skip" href="#main">${esc(L.skip)}</a>
 
 <!-- ================= 상단바 ================= -->
